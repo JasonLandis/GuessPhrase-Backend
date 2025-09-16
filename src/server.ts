@@ -1,0 +1,30 @@
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import 'dotenv/config';
+import { validateEnv } from './utils/validateEnv.js';
+import { logger } from './middleware/logger.js';
+import { notFoundHandler } from './middleware/notFoundHandler.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { authRoutes } from './routes/authRoutes.js';
+
+validateEnv();
+
+const app = express();
+
+app.use(cors({ origin: ['http://localhost:4200'], credentials: true }));
+
+app.use(express.json());
+app.use(cookieParser());
+
+app.use(logger);
+
+app.use('/auth', authRoutes);
+
+app.use(notFoundHandler);
+
+app.use(errorHandler);
+
+app.listen(process.env['PORT'], () => {
+	console.log(`Server is running on port ${process.env['PORT']}`);
+});
