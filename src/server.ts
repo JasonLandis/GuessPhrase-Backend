@@ -7,6 +7,7 @@ import { logger } from './middleware/logger.js';
 import { notFoundHandler } from './middleware/notFoundHandler.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/authRoutes.js';
+import { phraseRoutes } from './routes/phraseRoutes.js';
 
 validateEnv();
 
@@ -20,6 +21,7 @@ app.use(cookieParser());
 app.use(logger);
 
 app.use('/auth', authRoutes);
+app.use('/api/phrase', phraseRoutes);
 
 app.use(notFoundHandler);
 
