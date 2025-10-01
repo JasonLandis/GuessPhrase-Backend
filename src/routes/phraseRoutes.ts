@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { getTodaysPhrase } from '../controllers/phraseController.js';
+import { getGlobalPhrase } from '../controllers/phraseController.js';
 
 export const phraseRoutes = Router();
 
-phraseRoutes.get('/', getTodaysPhrase);
+phraseRoutes.get('/global/:date', getGlobalPhrase);

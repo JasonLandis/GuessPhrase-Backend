@@ -10,7 +10,7 @@
     "prettier": "prettier --config .prettierrc.json src/**/* --write"
   },
   "dependencies": {
-    "@jlandis1/guessphrase-shared": "^1.0.9",
+    "@jlandis1/guessphrase-shared": "^1.0.12",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

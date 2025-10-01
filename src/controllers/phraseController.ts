@@ -1,15 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
-import { GuessPhraseError } from '../models/coreModels.js';
-import { TGlobalPhrase } from '../models/phraseModels.js';
+import { TPhraseSchema } from '@jlandis1/guessphrase-shared';
 import * as phraseService from '../services/phraseService.js';
 
-export const getTodaysPhrase = async (req: Request<unknown, unknown, string>, res: Response<TGlobalPhrase>, next: NextFunction) => {
+export const getGlobalPhrase = async (req: Request<{ date: string }>, res: Response<TPhraseSchema>, next: NextFunction) => {
 	try {
-		if (typeof req.body !== 'string') {
-			throw new GuessPhraseError('Date missing or invalid', 400);
-		}
-
-		const phrase: TGlobalPhrase = await phraseService.getTodaysPhrase(req.body);
+		const phrase: TPhraseSchema = await phraseService.getGlobalPhrase(req.params.date);
 
 		res.status(200).json(phrase);
 	} catch (error) {
