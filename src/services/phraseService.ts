@@ -19,3 +19,19 @@ export const getGlobalPhrase = async (date: string) => {
 
 	return phrase;
 };
+
+export const submitAttempt = async (username: string, attempt: TPhraseSchema) => {
+	const result = await db.result(
+		`
+        INSERT INTO phrase_attempts (phrase_id, username, attempt)
+		VALUES ($1, $2, $3);
+    `,
+		[attempt.phrase_id, username, attempt.phrase]
+	);
+
+	if (result.rowCount === 0) {
+		throw new GuessPhraseError('There was an error submitting the attempt', 500);
+	}
+
+	return;
+};
