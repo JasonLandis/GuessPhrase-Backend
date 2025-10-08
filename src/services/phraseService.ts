@@ -6,7 +6,7 @@ import { GuessPhraseError } from '../models/coreModels.js';
 export const getGlobalPhrase = async (date: string) => {
 	const phrase = await db.oneOrNone<TPhraseSchema | null>(
 		`
-        SELECT phrase, hint
+        SELECT phrase_id, phrase, hint, date, from_user, to_user
         FROM phrases
         WHERE date = $1 AND from_user IS NULL;
     `,
