@@ -11,13 +11,14 @@ src/
 ├── services/
 ├── types/
 ├── utils/
+├── config.ts
 ├── db.ts
 └── server.ts
 ```
 
 ### controllers
-1. Validates request data (if any) using the schemas defined in the shared library.
-    - The schemas use Zod when working with request bodies.
+1. Validates request data using zod.
+    - Special cases not possible with zod are validated here too.
     - **Request data is validated on the client as well.**
 2. Sends the validated request data to the service and awaits a response.
     - The response here should always be valid. If it were invalid, it would have already thrown an error in the service.
@@ -35,14 +36,14 @@ src/
 - Must contain a try...catch statement if code is complex.
 
 #### authorize.ts
-- Looks for a valid JWT in the request, and adds the user_id from the token to the request object.
+- Looks for a valid JWT in the request, and adds the username from the token to the request object.
 - **Only used in endpoints that require authentication.**
   
 #### errorHandler.ts
 - Handles all errors that are thrown while processing a request and returns an appropriate response.
 - The error objects are always logged in the console.
 - Errors will currently follow this procedure.
-    - If a GameDevError (my error class) is detected, the response includes the message and status from the error object.
+    - If a GuessPhraseError (my error class) is detected, the response includes the message and status from the error object.
     - If a JsonWebTokenError is detected, the response includes a personalized invalid token message and a 401 status.
     - If a ZodError is detected, the response includes the Zod error and a 400 status.
     - Otherwise, the response includes a personalized server error message and a 500 status.
@@ -78,13 +79,19 @@ src/
 
 ### types
 - Specifies additional or modified types used in the application.
-- **Currently only being used to add the user_id field to the Request object. This field is used in endpoints that require authentication.**
+- **Currently only being used to add the username field to the Request object. This field is used in endpoints that require authentication.**
 
 ---
 
 ### utils
 - Contains specific functions used throughout the application.
 - **Currently only being used to ensure environment variables are set.**
+
+---
+
+### config.ts
+- Contains non-sensitive config data to be used throughout the application.
+**Currently only being used to hold the client host url.**
 
 ---
 

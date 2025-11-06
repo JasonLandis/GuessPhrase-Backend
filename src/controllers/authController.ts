@@ -1,6 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { loginSchema, registerSchema, TLoginSchema, TRegisterSchema } from '@jlandis1/guessphrase-shared';
+import {
+	loginSchema,
+	registerSchema,
+	TLoginSchema,
+	TRegisterSchema,
+	emailSchema,
+	TEmailSchema,
+	tokenSchema,
+	TTokenSchema,
+	resetPasswordSchema,
+	TResetPasswordSchema
+} from '@jlandis1/guessphrase-shared';
 import { TTokens } from '../models/authModels.js';
 import { GuessPhraseError } from '../models/coreModels.js';
 import * as authService from '../services/authService.js';
@@ -73,6 +84,74 @@ export const refresh = async (req: Request, res: Response<string>, next: NextFun
 		});
 
 		res.status(200).json(tokens.access);
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const sendEmailVerification = async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		await authService.sendEmailVerification(req.username);
+
+		res.status(200).end();
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const verifyEmail = async (req: Request<unknown, unknown, TTokenSchema>, res: Response, next: NextFunction) => {
+	try {
+		const validatedBody: TTokenSchema = tokenSchema.parse(req.body);
+
+		await authService.verifyEmail(validatedBody.token);
+
+		res.status(200).end();
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const sendUsername = async (req: Request<unknown, unknown, TEmailSchema>, res: Response, next: NextFunction) => {
+	try {
+		const validatedBody: TEmailSchema = emailSchema.parse(req.body);
+
+		await authService.sendUsername(validatedBody.email);
+
+		res.status(200).end();
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const sendPasswordReset = async (req: Request<unknown, unknown, TEmailSchema>, res: Response, next: NextFunction) => {
+	try {
+		const validatedBody: TEmailSchema = emailSchema.parse(req.body);
+
+		await authService.sendPasswordReset(validatedBody.email);
+
+		res.status(200).end();
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const resetPassword = async (req: Request<unknown, unknown, TResetPasswordSchema>, res: Response, next: NextFunction) => {
+	try {
+		const validatedBody: TResetPasswordSchema = resetPasswordSchema.parse(req.body);
+
+		await authService.resetPassword(validatedBody);
+
+		res.status(200).end();
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const deleteAccount = async (req: Request, res: Response, next: NextFunction) => {
+	try {
+		await authService.deleteAccount(req.username);
+
+		res.status(200).end();
 	} catch (error) {
 		next(error);
 	}
