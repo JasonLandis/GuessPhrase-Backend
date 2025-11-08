@@ -5,10 +5,6 @@ export const validateEnv = () => {
 		throw new Error('DB_CONNECTION environment variable is not set.');
 	}
 
-	if (!process.env['PORT']) {
-		throw new Error('PORT environment variable is not set.');
-	}
-
 	if (!process.env['JWT_ACCESS_SECRET']) {
 		throw new Error('JWT_ACCESS_SECRET environment variable is not set.');
 	}
