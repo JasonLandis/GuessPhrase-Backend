@@ -34,3 +34,13 @@ export const removeFriend = async (req: Request<TUsernameSchema>, res: Response,
 		next(error);
 	}
 };
+
+export const getFriends = async (req: Request, res: Response<string[]>, next: NextFunction) => {
+	try {
+		const friends: string[] = await userService.getFriends(req.username);
+
+		res.status(200).json(friends);
+	} catch (error) {
+		next(error);
+	}
+};

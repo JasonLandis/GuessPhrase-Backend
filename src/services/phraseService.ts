@@ -124,10 +124,6 @@ export const getPhraseAttempts = async (username: string, phrase_id: number) => 
 		[username, phrase_id]
 	);
 
-	if (phrases.length === 0) {
-		throw new GuessPhraseError('No attempts have been made for this phrase', 404);
-	}
-
 	return phrases.map((p) => p.phrase);
 };
 

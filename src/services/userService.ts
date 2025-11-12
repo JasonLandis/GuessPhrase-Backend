@@ -93,3 +93,20 @@ export const removeFriend = async (username: string, friend: string) => {
 
 	return;
 };
+
+export const getFriends = async (username: string) => {
+	const friends = await db.manyOrNone<{ friend: string }>(
+		`
+		SELECT
+			CASE
+				WHEN requestor = $1 THEN recipient
+				ELSE requestor
+			END AS friend
+		FROM friends
+		WHERE (requestor = $1 OR recipient = $1) AND status = TRUE;
+	`,
+		[username]
+	);
+
+	return friends.map((f) => f.friend);
+};
