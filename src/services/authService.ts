@@ -45,7 +45,7 @@ export const register = async (body: TRegisterSchema) => {
 		}
 
 		const tokens: TTokens = {
-			access: jwt.sign({ username: body.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '15m' }),
+			access: jwt.sign({ username: body.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
 			refresh: jwt.sign({ username: body.username }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
 		};
 
@@ -84,7 +84,7 @@ export const login = async (body: TLoginSchema) => {
 	}
 
 	const tokens: TTokens = {
-		access: jwt.sign({ username: result.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '15m' }),
+		access: jwt.sign({ username: result.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
 		refresh: jwt.sign({ username: result.username }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
 	};
 
@@ -129,7 +129,7 @@ export const refresh = async (token: string) => {
 	}
 
 	const tokens: TTokens = {
-		access: jwt.sign({ username: result.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '15m' }),
+		access: jwt.sign({ username: result.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
 		refresh: jwt.sign({ username: result.username }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
 	};
 

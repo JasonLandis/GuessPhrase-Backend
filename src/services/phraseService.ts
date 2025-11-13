@@ -57,16 +57,18 @@ export const getUserPhrase = async (username: string, date: string, friend: stri
 };
 
 export const submitAttempt = async (username: string, attempt: TSubmitPhraseAttemptSchema) => {
-	const record = await db.oneOrNone<{ phrase_id: number; phrase: string }>(
+	const record = await db.oneOrNone<{ phrase_id: number; phrase: string; date: string }>(
 		`
-		SELECT phrase_id, phrase
+		SELECT phrase_id, phrase, date
 		FROM phrases
 		WHERE phrase_id = $1 AND (from_user IS NULL OR to_user = $2);
 	`,
 		[attempt.phrase_id, username]
 	);
 
-	if (record === null) {
+	const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+
+	if (record === null || record.date > today) {
 		throw new GuessPhraseError('You cannot submit an attempt for this phrase', 403);
 	}
 
