@@ -1,8 +1,7 @@
 import 'dotenv/config';
 import { db } from '../db.js';
 import {
-	TGlobalPhraseSchema,
-	TUserPhraseSchema,
+	TPhraseSchema,
 	TSubmitPhraseAttemptSchema,
 	TCreatePhraseSchema,
 	TUpdatePhraseSchema
@@ -10,7 +9,7 @@ import {
 import { GuessPhraseError } from '../models/coreModels.js';
 
 export const getGlobalPhrase = async (date: string) => {
-	const phrase = await db.oneOrNone<TGlobalPhraseSchema | null>(
+	const phrase = await db.oneOrNone<TPhraseSchema | null>(
 		`
         SELECT phrase_id, phrase, hint, date
         FROM phrases
@@ -40,9 +39,9 @@ export const getUserPhrase = async (username: string, date: string, friend: stri
 		throw new GuessPhraseError("You are not authorized to view this user's phrase", 403);
 	}
 
-	const phrase = await db.oneOrNone<TUserPhraseSchema | null>(
+	const phrase = await db.oneOrNone<TPhraseSchema | null>(
 		`
-        SELECT phrase_id, phrase, hint, date, from_user, to_user
+        SELECT phrase_id, phrase, hint, date
         FROM phrases
         WHERE date = $1 AND from_user = $2 and to_user = $3;
     `,

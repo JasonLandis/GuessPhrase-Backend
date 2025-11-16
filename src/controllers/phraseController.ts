@@ -1,10 +1,9 @@
 import { Request, Response, NextFunction } from 'express';
 import {
 	TDateSchema,
-	TGlobalPhraseSchema,
+	TPhraseSchema,
 	dateSchema,
 	TDateUserSchema,
-	TUserPhraseSchema,
 	dateUserSchema,
 	TSubmitPhraseAttemptSchema,
 	submitPhraseAttemptSchema,
@@ -22,7 +21,7 @@ import {
 import * as phraseService from '../services/phraseService.js';
 import { GuessPhraseError } from '../models/coreModels.js';
 
-export const getGlobalPhrase = async (req: Request<TDateSchema>, res: Response<TGlobalPhraseSchema>, next: NextFunction) => {
+export const getGlobalPhrase = async (req: Request<TDateSchema>, res: Response<TPhraseSchema>, next: NextFunction) => {
 	try {
 		const validatedParams: TDateSchema = dateSchema.parse(req.params);
 
@@ -32,7 +31,7 @@ export const getGlobalPhrase = async (req: Request<TDateSchema>, res: Response<T
 			throw new GuessPhraseError('You cannot view phrases for dates in the future!', 400);
 		}
 
-		const phrase: TGlobalPhraseSchema = await phraseService.getGlobalPhrase(validatedParams.date);
+		const phrase: TPhraseSchema = await phraseService.getGlobalPhrase(validatedParams.date);
 
 		res.status(200).json(phrase);
 	} catch (error) {
@@ -40,7 +39,7 @@ export const getGlobalPhrase = async (req: Request<TDateSchema>, res: Response<T
 	}
 };
 
-export const getUserPhrase = async (req: Request<TDateUserSchema>, res: Response<TUserPhraseSchema>, next: NextFunction) => {
+export const getUserPhrase = async (req: Request<TDateUserSchema>, res: Response<TPhraseSchema>, next: NextFunction) => {
 	try {
 		const validatedParams: TDateUserSchema = dateUserSchema.parse(req.params);
 
@@ -50,7 +49,7 @@ export const getUserPhrase = async (req: Request<TDateUserSchema>, res: Response
 			throw new GuessPhraseError('You cannot view phrases for dates in the future!', 400);
 		}
 
-		const phrase: TUserPhraseSchema = await phraseService.getUserPhrase(req.username, validatedParams.date, validatedParams.username);
+		const phrase: TPhraseSchema = await phraseService.getUserPhrase(req.username, validatedParams.date, validatedParams.username);
 
 		res.status(200).json(phrase);
 	} catch (error) {

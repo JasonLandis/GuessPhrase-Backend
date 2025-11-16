@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { usernameSchema, TUsernameSchema } from '@jlandis1/guessphrase-shared';
+import { usernameSchema, TUsernameSchema, TUserStatsCollectionSchema } from '@jlandis1/guessphrase-shared';
 import { GuessPhraseError } from '../models/coreModels.js';
 import * as userService from '../services/userService.js';
 
@@ -44,3 +44,13 @@ export const getFriends = async (req: Request, res: Response<string[]>, next: Ne
 		next(error);
 	}
 };
+
+export const getStats = async (req: Request, res: Response<TUserStatsCollectionSchema>, next: NextFunction) => {
+	try {
+		const stats: TUserStatsCollectionSchema = await userService.getStats(req.username);
+
+		res.status(200).json(stats);
+	} catch (error) {
+		next(error);
+	}
+}
