@@ -1,5 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
-import { usernameSchema, TUsernameSchema, TUserStatsCollectionSchema } from '@jlandis1/guessphrase-shared';
+import {
+	usernameSchema,
+	TUsernameSchema,
+	TUserStatsCollectionSchema,
+	TUserPhraseManagementCollectionSchema
+} from '@jlandis1/guessphrase-shared';
 import { GuessPhraseError } from '../models/coreModels.js';
 import * as userService from '../services/userService.js';
 
@@ -35,6 +40,26 @@ export const removeFriend = async (req: Request<TUsernameSchema>, res: Response,
 	}
 };
 
+export const getFriendRequestsFrom = async (req: Request, res: Response<string[]>, next: NextFunction) => {
+	try {
+		const users: string[] = await userService.getFriendRequestsFrom(req.username);
+
+		res.status(200).json(users);
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const getFriendRequestsTo = async (req: Request, res: Response<string[]>, next: NextFunction) => {
+	try {
+		const users: string[] = await userService.getFriendRequestsTo(req.username);
+
+		res.status(200).json(users);
+	} catch (error) {
+		next(error);
+	}
+};
+
 export const getFriends = async (req: Request, res: Response<string[]>, next: NextFunction) => {
 	try {
 		const friends: string[] = await userService.getFriends(req.username);
@@ -47,10 +72,22 @@ export const getFriends = async (req: Request, res: Response<string[]>, next: Ne
 
 export const getStats = async (req: Request, res: Response<TUserStatsCollectionSchema>, next: NextFunction) => {
 	try {
-		const stats: TUserStatsCollectionSchema = await userService.getStats(req.username);
+		const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+
+		const stats: TUserStatsCollectionSchema = await userService.getStats(req.username, today);
 
 		res.status(200).json(stats);
 	} catch (error) {
 		next(error);
 	}
-}
+};
+
+export const getPhraseManagementData = async (req: Request, res: Response<TUserPhraseManagementCollectionSchema>, next: NextFunction) => {
+	try {
+		const data: TUserPhraseManagementCollectionSchema = await userService.getPhraseManagementData(req.username);
+
+		res.status(200).json(data);
+	} catch (error) {
+		next(error);
+	}
+};

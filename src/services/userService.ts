@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { db } from '../db.js';
 import { GuessPhraseError } from '../models/coreModels.js';
-import { TUserStatsCollectionSchema, TUserStatsDateDataSchema } from '@jlandis1/guessphrase-shared';
+import { TUserStatsCollectionSchema, TUserStatsDateDataSchema, TUserPhraseManagementCollectionSchema } from '@jlandis1/guessphrase-shared';
 
 export const friendRequest = async (username: string, friend: string) => {
 	const user = await db.oneOrNone<{ username: string }>(
@@ -95,6 +95,34 @@ export const removeFriend = async (username: string, friend: string) => {
 	return;
 };
 
+export const getFriendRequestsFrom = async (username: string) => {
+	const requestors = await db.manyOrNone<{ requestor: string }>(
+		`
+		SELECT requestor
+		FROM friends
+		WHERE recipient = $1 AND status = FALSE
+		ORDER BY created_at ASC;
+	`,
+		[username]
+	);
+
+	return requestors.map((v) => v.requestor);
+};
+
+export const getFriendRequestsTo = async (username: string) => {
+	const recipients = await db.manyOrNone<{ recipient: string }>(
+		`
+		SELECT recipient
+		FROM friends
+		WHERE requestor = $1 AND status = FALSE
+		ORDER BY created_at ASC;
+	`,
+		[username]
+	);
+
+	return recipients.map((v) => v.recipient);
+};
+
 export const getFriends = async (username: string) => {
 	const friends = await db.manyOrNone<{ friend: string }>(
 		`
@@ -112,7 +140,7 @@ export const getFriends = async (username: string) => {
 	return friends.map((f) => f.friend);
 };
 
-export const getStats = async (username: string) => {
+export const getStats = async (username: string, today: string) => {
 	const data = await db.many<TUserStatsDateDataSchema>(
 		`
 		WITH 
@@ -134,10 +162,11 @@ export const getStats = async (username: string) => {
 		FROM phrases p
 		LEFT JOIN attempts a ON p.phrase_id = a.phrase_id
 		LEFT JOIN latest_attempts la ON p.phrase_id = la.phrase_id
-		WHERE CAST(date AS TIMESTAMP) <= NOW()
-		AND (to_user IS NULL OR to_user = $1);
+		WHERE date <= $2
+		AND (to_user IS NULL OR to_user = $1)
+		ORDER BY date ASC, creator DESC;
 	`,
-		[username]
+		[username, today]
 	);
 
 	const stats: TUserStatsCollectionSchema = {
@@ -147,86 +176,135 @@ export const getStats = async (username: string) => {
 		percentage_phrases_solved: {},
 		average_attempts_for_solve: {},
 		date_data: {}
-	}
+	};
 
 	// TOTAL CALCULATIONS - KEY IN DICTIONARY IS REPRESENTED AS "TOTAL"
-	stats.phrases["TOTAL"] = data.length;
-	stats.attempts["TOTAL"] = data.reduce((sum, x) => sum + (x.attempts), 0);
-	stats.solved_phrases["TOTAL"] = data.filter((x) => x.solved).length;
-	stats.percentage_phrases_solved["TOTAL"] = stats.phrases["TOTAL"] === 0 ? 0 : Math.round((stats.solved_phrases["TOTAL"] / stats.phrases["TOTAL"] * 100) * 100) / 100;
-	stats.average_attempts_for_solve["TOTAL"] = stats.solved_phrases["TOTAL"] === 0 ? 0 : data.filter((x) => x.solved).reduce((sum, x) => sum + (x.attempts), 0) / stats.solved_phrases["TOTAL"];
-	stats.date_data["TOTAL"] = {};
+	stats.phrases['TOTAL'] = data.length;
+	stats.attempts['TOTAL'] = data.reduce((sum, x) => sum + x.attempts, 0);
+	stats.solved_phrases['TOTAL'] = data.filter((x) => x.solved).length;
+	stats.percentage_phrases_solved['TOTAL'] =
+		stats.phrases['TOTAL'] === 0 ? 0 : Math.round((stats.solved_phrases['TOTAL'] / stats.phrases['TOTAL']) * 100 * 100) / 100;
+	stats.average_attempts_for_solve['TOTAL'] =
+		stats.solved_phrases['TOTAL'] === 0
+			? 0
+			: Math.round((data.filter((x) => x.solved).reduce((sum, x) => sum + x.attempts, 0) / stats.solved_phrases['TOTAL']) * 100) / 100;
+	stats.date_data['TOTAL'] = {};
 	data.forEach((x) => {
-		if (x.date in stats.date_data["TOTAL"]!) {
-			if (stats.date_data["TOTAL"]![x.date]!.complete && !x.solved) {
-				stats.date_data["TOTAL"]![x.date]!.complete = false;
-			};
-			stats.date_data["TOTAL"]![x.date]!.data.push({
+		if (x.date in stats.date_data['TOTAL']!) {
+			if (stats.date_data['TOTAL']![x.date]!.complete && !x.solved) {
+				stats.date_data['TOTAL']![x.date]!.complete = false;
+			}
+			stats.date_data['TOTAL']![x.date]!.data.push({
 				date: x.date,
 				phrase: x.phrase,
 				creator: x.creator,
 				attempts: x.attempts,
-				solved: x.solved		
+				solved: x.solved
 			});
 		} else {
-			stats.date_data["TOTAL"]![x.date] = {
+			stats.date_data['TOTAL']![x.date] = {
 				complete: x.solved,
-				data: [{
-					date: x.date,
-					phrase: x.phrase,
-					creator: x.creator,
-					attempts: x.attempts,
-					solved: x.solved
-				}]
+				data: [
+					{
+						date: x.date,
+						phrase: x.phrase,
+						creator: x.creator,
+						attempts: x.attempts,
+						solved: x.solved
+					}
+				]
 			};
 		}
 	});
 
 	// GLOBAL CALCULATIONS - KEY IN DICTIONARY IS REPRESENTED AS "GLOBAL"
 	const globalData = data.filter((x) => x.creator === null);
-	stats.phrases["GLOBAL"] = globalData.length;
-	stats.attempts["GLOBAL"] = globalData.reduce((sum, x) => sum + (x.attempts), 0);
-	stats.solved_phrases["GLOBAL"] = globalData.filter((x) => x.solved).length;
-	stats.percentage_phrases_solved["GLOBAL"] = stats.phrases["GLOBAL"] === 0 ? 0 : Math.round((stats.solved_phrases["GLOBAL"] / stats.phrases["GLOBAL"] * 100) * 100) / 100;
-	stats.average_attempts_for_solve["GLOBAL"] = stats.solved_phrases["GLOBAL"] === 0 ? 0 : globalData.filter((x) => x.solved).reduce((sum, x) => sum + (x.attempts), 0) / stats.solved_phrases["GLOBAL"];
-	stats.date_data["GLOBAL"] = {};
+	stats.phrases['GLOBAL'] = globalData.length;
+	stats.attempts['GLOBAL'] = globalData.reduce((sum, x) => sum + x.attempts, 0);
+	stats.solved_phrases['GLOBAL'] = globalData.filter((x) => x.solved).length;
+	stats.percentage_phrases_solved['GLOBAL'] =
+		stats.phrases['GLOBAL'] === 0 ? 0 : Math.round((stats.solved_phrases['GLOBAL'] / stats.phrases['GLOBAL']) * 100 * 100) / 100;
+	stats.average_attempts_for_solve['GLOBAL'] =
+		stats.solved_phrases['GLOBAL'] === 0
+			? 0
+			: Math.round((globalData.filter((x) => x.solved).reduce((sum, x) => sum + x.attempts, 0) / stats.solved_phrases['GLOBAL']) * 100) /
+				100;
+	stats.date_data['GLOBAL'] = {};
 	globalData.forEach((x) => {
-		stats.date_data["GLOBAL"]![x.date] = {
+		stats.date_data['GLOBAL']![x.date] = {
 			complete: x.solved,
-			data: [{
-				date: x.date,
-				phrase: x.phrase,
-				creator: x.creator,
-				attempts: x.attempts,
-				solved: x.solved
-			}]
-		}
-	});
-
-	// USER CALCULATIONS - KEY IN DICTIONARY IS REPRESENTED AS "U-" PLUS THE USER'S USERNAME
-	const distinctUsers = [... new Set(data.filter((x) => x.creator !== null).map((x) => x.creator!))];
-	distinctUsers.forEach((username) => {
-		const userData = data.filter((x) => x.creator === username);
-		const key = `U-${username}`;
-		stats.phrases[key] = userData.length;
-		stats.attempts[key] = userData.reduce((sum, x) => sum + (x.attempts), 0);
-		stats.solved_phrases[key] = userData.filter((x) => x.solved).length;
-		stats.percentage_phrases_solved[key] = stats.phrases[key] === 0 ? 0 : Math.round((stats.solved_phrases[key] / stats.phrases[key] * 100) * 100) / 100;
-		stats.average_attempts_for_solve[key] = stats.solved_phrases[key] === 0 ? 0 : Math.round((userData.filter((x) => x.solved).reduce((sum, x) => sum + (x.attempts), 0) / stats.solved_phrases[key]) * 100) / 100;
-		stats.date_data[key] = {};
-		userData.forEach((x) => {
-			stats.date_data[key]![x.date] = {
-				complete: x.solved,
-				data: [{
+			data: [
+				{
 					date: x.date,
 					phrase: x.phrase,
 					creator: x.creator,
 					attempts: x.attempts,
 					solved: x.solved
-				}]
-			}
+				}
+			]
+		};
+	});
+
+	// USER CALCULATIONS - KEY IN DICTIONARY IS REPRESENTED AS "U-" PLUS THE USER'S USERNAME
+	const distinctUsers = [...new Set(data.filter((x) => x.creator !== null).map((x) => x.creator!))];
+	distinctUsers.forEach((username) => {
+		const userData = data.filter((x) => x.creator === username);
+		const key = `U-${username}`;
+		stats.phrases[key] = userData.length;
+		stats.attempts[key] = userData.reduce((sum, x) => sum + x.attempts, 0);
+		stats.solved_phrases[key] = userData.filter((x) => x.solved).length;
+		stats.percentage_phrases_solved[key] =
+			stats.phrases[key] === 0 ? 0 : Math.round((stats.solved_phrases[key] / stats.phrases[key]) * 100 * 100) / 100;
+		stats.average_attempts_for_solve[key] =
+			stats.solved_phrases[key] === 0
+				? 0
+				: Math.round((userData.filter((x) => x.solved).reduce((sum, x) => sum + x.attempts, 0) / stats.solved_phrases[key]) * 100) / 100;
+		stats.date_data[key] = {};
+		userData.forEach((x) => {
+			stats.date_data[key]![x.date] = {
+				complete: x.solved,
+				data: [
+					{
+						date: x.date,
+						phrase: x.phrase,
+						creator: x.creator,
+						attempts: x.attempts,
+						solved: x.solved
+					}
+				]
+			};
 		});
 	});
 
 	return stats;
+};
+
+export const getPhraseManagementData = async (username: string) => {
+	const data = await db.many<{ phrase_id: number; phrase: string; hint?: string; date: string; to_user: string }>(
+		`
+		SELECT phrase_id, phrase, hint, date, to_user
+		FROM phrases
+		WHERE from_user = $1
+	`,
+		[username]
+	);
+
+	const managementData: TUserPhraseManagementCollectionSchema = {
+		date_data: {}
+	};
+
+	const distinctUsers = [...new Set(data.map((x) => x.to_user))];
+	distinctUsers.forEach((username) => {
+		const userData = data.filter((x) => x.to_user === username);
+		managementData.date_data[username] = {};
+		userData.forEach((x) => {
+			managementData.date_data[username]![x.date] = {
+				phrase_id: x.phrase_id,
+				phrase: x.phrase,
+				hint: x.hint
+			};
+		});
+	});
+
+	return managementData;
 };

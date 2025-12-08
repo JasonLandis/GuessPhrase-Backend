@@ -1,11 +1,6 @@
 import 'dotenv/config';
 import { db } from '../db.js';
-import {
-	TPhraseSchema,
-	TSubmitPhraseAttemptSchema,
-	TCreatePhraseSchema,
-	TUpdatePhraseSchema
-} from '@jlandis1/guessphrase-shared';
+import { TPhraseSchema, TSubmitPhraseAttemptSchema, TCreatePhraseSchema, TUpdatePhraseSchema } from '@jlandis1/guessphrase-shared';
 import { GuessPhraseError } from '../models/coreModels.js';
 
 export const getGlobalPhrase = async (date: string) => {
@@ -109,7 +104,7 @@ export const submitAttempt = async (username: string, attempt: TSubmitPhraseAtte
 	);
 
 	if (result.rowCount === 0) {
-		throw new GuessPhraseError('There was an error submitting the attempt', 500);
+		throw new GuessPhraseError('An error occured while saving the previous attempt', 500);
 	}
 
 	return;
@@ -155,19 +150,16 @@ export const createUserPhrase = async (username: string, phrase: TCreatePhraseSc
 		throw new GuessPhraseError(`You have already sent a phrase to ${phrase.to_user} for ${phrase.date}`, 400);
 	}
 
-	const result = await db.result(
+	const createdPhrase = await db.one<{ phrase_id: number }>(
 		`
 		INSERT INTO phrases (phrase, hint, date, from_user, to_user)
-		VALUES ($1, $2, $3, $4, $5);
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING phrase_id;
 	`,
 		[phrase.phrase, phrase.hint, phrase.date, username, phrase.to_user]
 	);
 
-	if (result.rowCount === 0) {
-		throw new GuessPhraseError('There was an error sending your phrase', 500);
-	}
-
-	return;
+	return createdPhrase.phrase_id;
 };
 
 export const updateUserPhrase = async (username: string, phrase: TUpdatePhraseSchema) => {
@@ -237,12 +229,6 @@ export const deleteUserPhrase = async (username: string, phrase_id: number) => {
 		throw new GuessPhraseError('No phrase found', 404);
 	}
 
-	const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
-
-	if (phraseToDelete.date <= today) {
-		throw new GuessPhraseError('You can only delete phrases for future dates', 400);
-	}
-
 	const result = await db.result(
 		`
 		DELETE FROM phrases
@@ -258,40 +244,38 @@ export const deleteUserPhrase = async (username: string, phrase_id: number) => {
 	return;
 };
 
-export const getGlobalDateData = async (username: string) => {
-	const dateData = await db.any<{ date: string; status: string }>(
+export const getGlobalDateData = async (username: string, today: string) => {
+	const dateData = await db.any<{ date: string; solved: boolean }>(
 		`
 		WITH latest_attempts AS (
 			SELECT DISTINCT ON (pa.phrase_id) pa.phrase_id, pa.phrase, pa.attempt_date
 			FROM phrase_attempts pa
 			JOIN phrases p ON pa.phrase_id = p.phrase_id
-			WHERE pa.username = $1 AND p.from_user IS NULL
+			WHERE pa.username = $1 AND p.from_user IS NULL AND p.date <= $2
 			ORDER BY pa.phrase_id, pa.attempt_date DESC
 		)
 		SELECT p.date, CASE 
-			WHEN p.phrase = la.phrase THEN 'solved' 
-			ELSE 'attempted' 
-		END AS status
+			WHEN la.phrase IS NULL THEN FALSE 
+			WHEN p.phrase = la.phrase THEN TRUE 
+			ELSE FALSE 
+		END AS solved
 		FROM phrases p
-		JOIN latest_attempts la ON p.phrase_id = la.phrase_id;
+		LEFT JOIN latest_attempts la ON p.phrase_id = la.phrase_id
+		WHERE from_user IS NULL AND p.date <= $2;
     `,
-		[username]
+		[username, today]
 	);
 
-	if (dateData == null) {
-		throw new GuessPhraseError('There was an error retrieving your global date data', 404);
-	}
-
-	const formattedDateData: Record<string, 'solved' | 'attempted'> = {};
+	const formattedDateData: Record<string, boolean> = {};
 
 	dateData.forEach((record) => {
-		formattedDateData[record.date] = record.status as 'solved' | 'attempted';
+		formattedDateData[record.date] = record.solved;
 	});
 
 	return formattedDateData;
 };
 
-export const getUserDateData = async (username: string, friend: string) => {
+export const getUserDateData = async (username: string, friend: string, today: string) => {
 	const result = await db.result<{ requestor: string }>(
 		`
 		SELECT requestor
@@ -305,33 +289,32 @@ export const getUserDateData = async (username: string, friend: string) => {
 		throw new GuessPhraseError(`You are not friends with ${friend}`, 403);
 	}
 
-	const dateData = await db.any<{ date: string; status: string }>(
+	const dateData = await db.any<{ date: string; solved: boolean }>(
 		`
 		WITH latest_attempts AS (
 			SELECT DISTINCT ON (pa.phrase_id) pa.phrase_id, pa.phrase, pa.attempt_date
 			FROM phrase_attempts pa
 			JOIN phrases p ON pa.phrase_id = p.phrase_id
-			WHERE pa.username = $1 AND p.from_user = $2
+			WHERE pa.username = $1 AND p.from_user = $2 AND p.date <= $3
 			ORDER BY pa.phrase_id, pa.attempt_date DESC
 		)
 		SELECT p.date, CASE 
-			WHEN p.phrase = la.phrase THEN 'solved' 
-			ELSE 'attempted' 
-		END AS status
+			WHEN la.phrase IS NULL THEN FALSE 
+			WHEN p.phrase = la.phrase THEN TRUE 
+			ELSE FALSE 
+		END AS solved
 		FROM phrases p
-		JOIN latest_attempts la ON p.phrase_id = la.phrase_id;
+		LEFT JOIN latest_attempts la ON p.phrase_id = la.phrase_id
+		WHERE to_user = $1 AND from_user = $2 AND p.date <= $3;
+
     `,
-		[username, friend]
+		[username, friend, today]
 	);
 
-	if (dateData == null) {
-		throw new GuessPhraseError(`There was an error retrieving your date data with user ${friend}`, 404);
-	}
-
-	const formattedDateData: Record<string, 'solved' | 'attempted'> = {};
+	const formattedDateData: Record<string, boolean> = {};
 
 	dateData.forEach((record) => {
-		formattedDateData[record.date] = record.status as 'solved' | 'attempted';
+		formattedDateData[record.date] = record.solved;
 	});
 
 	return formattedDateData;

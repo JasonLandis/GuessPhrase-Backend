@@ -41,12 +41,12 @@ export const register = async (body: TRegisterSchema) => {
 		);
 
 		if (userInsert.rowCount === 0) {
-			throw new GuessPhraseError('The user could not be added', 500);
+			throw new GuessPhraseError('An error occured while registering your account', 500);
 		}
 
 		const tokens: TTokens = {
-			access: jwt.sign({ username: body.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
-			refresh: jwt.sign({ username: body.username }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
+			access: jwt.sign({ username: body.username, email_verified: false }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
+			refresh: jwt.sign({ username: body.username, email_verified: false }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
 		};
 
 		await t.none(
@@ -64,28 +64,32 @@ export const register = async (body: TRegisterSchema) => {
 };
 
 export const login = async (body: TLoginSchema) => {
-	const result = await db.oneOrNone<{ username: string; password_hash: string } | null>(
+	const result = await db.oneOrNone<{ username: string; password_hash: string; email_verified: boolean } | null>(
 		`
-        SELECT username, password_hash 
+        SELECT username, password_hash, email_verified
         FROM users 
-        WHERE username = $1;
+        WHERE email = $1;
     `,
-		[body.username]
+		[body.email]
 	);
 
 	if (!result) {
-		throw new GuessPhraseError('Invalid username or password', 401); // Username does not match
+		throw new GuessPhraseError('Invalid email or password', 401); // Email does not match
 	}
 
 	const isMatch = await bcrypt.compare(body.password, result.password_hash);
 
 	if (!isMatch) {
-		throw new GuessPhraseError('Invalid username or password', 401); // Password does not match
+		throw new GuessPhraseError('Invalid email or password', 401); // Password does not match
 	}
 
 	const tokens: TTokens = {
-		access: jwt.sign({ username: result.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
-		refresh: jwt.sign({ username: result.username }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
+		access: jwt.sign({ username: result.username, email_verified: result.email_verified }, process.env['JWT_ACCESS_SECRET']!, {
+			expiresIn: '30m'
+		}),
+		refresh: jwt.sign({ username: result.username, email_verified: result.email_verified }, process.env['JWT_REFRESH_SECRET']!, {
+			expiresIn: '30d'
+		})
 	};
 
 	await db.none(
@@ -115,22 +119,27 @@ export const logout = async (username: string) => {
 };
 
 export const refresh = async (token: string) => {
-	const result = await db.oneOrNone<{ username: string; token: string } | null>(
+	const result = await db.oneOrNone<{ username: string; token: string; email_verified: boolean } | null>(
 		`
-        SELECT username, token 
-		FROM refresh_tokens
-		WHERE token = $1;
+        SELECT u.username, r.token, u.email_verified
+		FROM refresh_tokens r
+		JOIN users u ON r.username = u.username
+		WHERE r.token = $1;
     `,
 		[token]
 	);
 
 	if (!result) {
-		throw new GuessPhraseError('Token is invalid', 401);
+		throw new GuessPhraseError('An authentication error occured', 401);
 	}
 
 	const tokens: TTokens = {
-		access: jwt.sign({ username: result.username }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
-		refresh: jwt.sign({ username: result.username }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
+		access: jwt.sign({ username: result.username, email_verified: result.email_verified }, process.env['JWT_ACCESS_SECRET']!, {
+			expiresIn: '30m'
+		}),
+		refresh: jwt.sign({ username: result.username, email_verified: result.email_verified }, process.env['JWT_REFRESH_SECRET']!, {
+			expiresIn: '30d'
+		})
 	};
 
 	await db.none(
@@ -158,11 +167,11 @@ export const sendEmailVerification = async (username: string) => {
 	);
 
 	if (!user) {
-		throw new GuessPhraseError('User not found', 404);
+		return; // Silently return successful
 	}
 
 	if (user.email_verified) {
-		throw new GuessPhraseError('Email is already verified', 400);
+		throw new GuessPhraseError('Your Email is already verified', 400);
 	}
 
 	const token = jwt.sign({}, process.env['JWT_EMAIL_VERIFICATION_SECRET']!, { expiresIn: '1h' });
@@ -179,7 +188,7 @@ export const sendEmailVerification = async (username: string) => {
 	);
 
 	if (insertToken.rowCount === 0) {
-		throw new GuessPhraseError('Could not create email verification token', 500);
+		throw new GuessPhraseError('An error occured while sending the verification Email', 500);
 	}
 
 	const verificationLink = `${clientHost}/verify-email?token=${token}`;
@@ -232,7 +241,7 @@ export const verifyEmail = async (token: string) => {
 	);
 
 	if (!record) {
-		throw new GuessPhraseError('Token is invalid', 401);
+		throw new GuessPhraseError('An authentication error occured', 401);
 	}
 
 	jwt.verify(token, process.env['JWT_EMAIL_VERIFICATION_SECRET']!);
@@ -248,7 +257,7 @@ export const verifyEmail = async (token: string) => {
 		);
 
 		if (update.rowCount === 0) {
-			throw new GuessPhraseError('Could not verify email', 500);
+			throw new GuessPhraseError('An error occured while verifying your Email', 500);
 		}
 
 		await t.none(
@@ -260,48 +269,15 @@ export const verifyEmail = async (token: string) => {
 		);
 	});
 
-	return;
+	const tokens: TTokens = {
+		access: jwt.sign({ username: record.username, email_verified: true }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
+		refresh: jwt.sign({ username: record.username, email_verified: true }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
+	};
+
+	return tokens;
 };
 
-export const sendUsername = async (email: string) => {
-	const user = await db.oneOrNone<{ username: string } | null>(
-		`
-		SELECT username 
-		FROM users
-		WHERE email = $1;
-	`,
-		[email]
-	);
-
-	if (!user) {
-		return;
-	}
-
-	const testAccount = await nodemailer.createTestAccount();
-	const transporter = nodemailer.createTransport({
-		host: 'smtp.ethereal.email',
-		port: 587,
-		secure: false,
-		auth: {
-			user: testAccount.user,
-			pass: testAccount.pass
-		}
-	});
-
-	const mail = await transporter.sendMail({
-		from: `"GuessPhrase" <${testAccount.user}>`,
-		to: email,
-		subject: 'Your Username Reminder',
-		text: `Your username is: ${user.username}`,
-		html: `<p>Your username is: <strong>${user.username}</strong></p>`
-	});
-
-	console.log(`Preview URL: ${nodemailer.getTestMessageUrl(mail)}`);
-
-	return;
-};
-
-export const sendPasswordReset = async (email: string) => {
+export const sendResetPassword = async (email: string) => {
 	const user = await db.oneOrNone<{ username: string } | null>(
 		`
 		SELECT username
@@ -329,7 +305,7 @@ export const sendPasswordReset = async (email: string) => {
 	);
 
 	if (insertToken.rowCount === 0) {
-		throw new GuessPhraseError('Could not create password reset token', 500);
+		throw new GuessPhraseError('An error occured while sending the Email to reset your password', 500);
 	}
 
 	const resetLink = `${clientHost}/reset-password?token=${token}`;
@@ -369,7 +345,7 @@ export const resetPassword = async (body: TResetPasswordSchema) => {
 	);
 
 	if (!user) {
-		throw new GuessPhraseError('Token is invalid', 401);
+		throw new GuessPhraseError('An authentication error occured', 401);
 	}
 
 	jwt.verify(body.token, process.env['JWT_PASSWORD_RESET_SECRET']!);

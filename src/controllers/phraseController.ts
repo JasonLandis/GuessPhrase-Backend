@@ -28,7 +28,7 @@ export const getGlobalPhrase = async (req: Request<TDateSchema>, res: Response<T
 		const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
 
 		if (validatedParams.date > today) {
-			throw new GuessPhraseError('You cannot view phrases for dates in the future!', 400);
+			throw new GuessPhraseError('You cannot view global phrases for dates in the future', 400);
 		}
 
 		const phrase: TPhraseSchema = await phraseService.getGlobalPhrase(validatedParams.date);
@@ -46,7 +46,7 @@ export const getUserPhrase = async (req: Request<TDateUserSchema>, res: Response
 		const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
 
 		if (validatedParams.date > today) {
-			throw new GuessPhraseError('You cannot view phrases for dates in the future!', 400);
+			throw new GuessPhraseError('You cannot view user phrases for dates in the future', 400);
 		}
 
 		const phrase: TPhraseSchema = await phraseService.getUserPhrase(req.username, validatedParams.date, validatedParams.username);
@@ -81,7 +81,7 @@ export const getPhraseAttempts = async (req: Request<{ phrase_id: string }>, res
 	}
 };
 
-export const createUserPhrase = async (req: Request<unknown, unknown, TCreatePhraseSchema>, res: Response, next: NextFunction) => {
+export const createUserPhrase = async (req: Request<unknown, unknown, TCreatePhraseSchema>, res: Response<number>, next: NextFunction) => {
 	try {
 		const validatedBody: TCreatePhraseSchema = createPhraseSchema.parse(req.body);
 
@@ -91,9 +91,9 @@ export const createUserPhrase = async (req: Request<unknown, unknown, TCreatePhr
 			throw new GuessPhraseError('You can only create phrases for future dates', 400);
 		}
 
-		await phraseService.createUserPhrase(req.username, validatedBody);
+		const phraseId = await phraseService.createUserPhrase(req.username, validatedBody);
 
-		res.status(200).end();
+		res.status(200).json(phraseId);
 	} catch (error) {
 		next(error);
 	}
@@ -123,9 +123,11 @@ export const deleteUserPhrase = async (req: Request<{ phrase_id: string }>, res:
 	}
 };
 
-export const getGlobalDateData = async (req: Request, res: Response<Record<string, 'solved' | 'attempted'>>, next: NextFunction) => {
+export const getGlobalDateData = async (req: Request, res: Response<Record<string, boolean>>, next: NextFunction) => {
 	try {
-		const dateData: Record<string, 'solved' | 'attempted'> = await phraseService.getGlobalDateData(req.username);
+		const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+
+		const dateData: Record<string, boolean> = await phraseService.getGlobalDateData(req.username, today);
 
 		res.status(200).json(dateData);
 	} catch (error) {
@@ -133,15 +135,13 @@ export const getGlobalDateData = async (req: Request, res: Response<Record<strin
 	}
 };
 
-export const getUserDateData = async (
-	req: Request<TUsernameSchema>,
-	res: Response<Record<string, 'solved' | 'attempted'>>,
-	next: NextFunction
-) => {
+export const getUserDateData = async (req: Request<TUsernameSchema>, res: Response<Record<string, boolean>>, next: NextFunction) => {
 	try {
 		const validatedParams: TUsernameSchema = usernameSchema.parse(req.params);
 
-		const dateData: Record<string, 'solved' | 'attempted'> = await phraseService.getUserDateData(req.username, validatedParams.username);
+		const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+
+		const dateData: Record<string, boolean> = await phraseService.getUserDateData(req.username, validatedParams.username, today);
 
 		res.status(200).json(dateData);
 	} catch (error) {

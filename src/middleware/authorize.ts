@@ -7,12 +7,12 @@ export const authorize = (req: Request, res: Response, next: NextFunction) => {
 	try {
 		const authHeader = req.headers.authorization;
 		if (!authHeader) {
-			throw new GuessPhraseError('Authorization header is missing', 401);
+			throw new GuessPhraseError('An authentication error occured', 401);
 		}
 
 		const token = authHeader.split(' ')[1];
 		if (!token) {
-			throw new GuessPhraseError('Token is missing', 401);
+			throw new GuessPhraseError('An authentication error occured', 401);
 		}
 
 		const decoded = jwt.verify(token, process.env['JWT_ACCESS_SECRET']!);
@@ -22,7 +22,7 @@ export const authorize = (req: Request, res: Response, next: NextFunction) => {
 			return next();
 		}
 
-		throw new GuessPhraseError('Token is invalid', 401);
+		throw new GuessPhraseError('An authentication error occured', 401);
 	} catch (error) {
 		next(error);
 	}

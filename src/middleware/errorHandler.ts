@@ -1,24 +1,43 @@
 import { Request, Response, NextFunction } from 'express';
 import { GuessPhraseError } from '../models/coreModels.js';
+import { ZodError } from '@jlandis1/guessphrase-shared';
 import jwt from 'jsonwebtoken';
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export const errorHandler = (err: unknown, req: Request, res: Response<string>, next: NextFunction) => {
-	console.log(err);
+export const errorHandler = (
+	err: unknown,
+	req: Request,
+	res: Response<{ type: 'GuessPhraseError'; message: string }>,
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	next: NextFunction
+) => {
+	const errorType = 'GuessPhraseError';
+
 	if (err instanceof GuessPhraseError) {
-		res.status(err.status).json(err.message);
+		res.status(err.status).json({
+			type: errorType,
+			message: err.message
+		});
 		return;
 	}
 
 	if (err instanceof jwt.JsonWebTokenError) {
-		res.status(401).json('Token is invalid');
+		res.status(401).json({
+			type: errorType,
+			message: 'An authentication error occured'
+		});
 		return;
 	}
 
-	if (typeof err === 'object' && err !== null && 'name' in err && err.name === 'ZodError') {
-		res.status(400).json('Invalid request data');
+	if (err instanceof ZodError) {
+		res.status(400).json({
+			type: errorType,
+			message: 'The request contained invalid data'
+		});
 		return;
 	}
 
-	res.status(500).json('Internal server error');
+	res.status(500).json({
+		type: errorType,
+		message: 'An internal server error occured'
+	});
 };

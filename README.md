@@ -13,6 +13,7 @@ src/
 ├── utils/
 ├── config.ts
 ├── db.ts
+├── sentry.ts
 └── server.ts
 ```
 
@@ -23,7 +24,7 @@ src/
 2. Sends the validated request data to the service and awaits a response.
     - The response here should always be valid. If it were invalid, it would have already thrown an error in the service.
 3. Structures and sends a response back to the client.
-    - Includes data sent back from the service.
+    - Includes data sent back from the service if any.
     - Includes an OK status code.
     - **Includes cookies. Only used in authentication.**
 - Other notes:
@@ -41,16 +42,12 @@ src/
   
 #### errorHandler.ts
 - Handles all errors that are thrown while processing a request and returns an appropriate response.
-- The error objects are always logged in the console.
+- All errors sent back are given the type of **GuessPhraseError** so that the frontend can identify it.
 - Errors will currently follow this procedure.
     - If a GuessPhraseError (my error class) is detected, the response includes the message and status from the error object.
     - If a JsonWebTokenError is detected, the response includes a personalized invalid token message and a 401 status.
-    - If a ZodError is detected, the response includes the Zod error and a 400 status.
+    - If a ZodError is detected, the response includes a personalized invalid request message Zod error and a 400 status.
     - Otherwise, the response includes a personalized server error message and a 500 status.
-
-#### logger.ts
-- Logs the request method and status code for every processed request.
-- **Used for development testing.**
 
 #### notFoundHandler.ts
 - Handles requests made to the server that do not match any endpoint defined in routes.
@@ -71,7 +68,7 @@ src/
 
 ### services
 - Handles business logic.
-- May interact with the Postgres database.
+- Interacts with the Postgres database.
 - Any returned value here should be valid for the controller to send in the client response.
     - In other words, invalid return checks are done here before being returned to the controller.
 
@@ -91,7 +88,17 @@ src/
 
 ### config.ts
 - Contains non-sensitive config data to be used throughout the application.
-**Currently only being used to hold the client host url.**
+
+---
+
+### db.ts
+- Sets up the connection with the Postgres database.
+
+---
+
+### sentry.ts
+- Sets up the connected with Sentry.
+**Sentry will capture and send all errors thrown before they are handled by the error middleware**
 
 ---
 
@@ -99,11 +106,6 @@ src/
 - Configures and starts the server.
 - Executes the validateEnv function in utils before starting the server.
 - Global middleware is passed in here. Order matters.
-
----
-
-### db.ts
-- Sets up the connection with the Postgres database.
 
 ---
 

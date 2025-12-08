@@ -69,7 +69,7 @@ export const refresh = async (req: Request, res: Response<string>, next: NextFun
 		const refreshToken: string = req.cookies['refreshToken'];
 
 		if (!refreshToken) {
-			throw new GuessPhraseError('Refresh token is missing', 401);
+			throw new GuessPhraseError('An authentication error occured', 401);
 		}
 
 		jwt.verify(refreshToken, process.env['JWT_REFRESH_SECRET']!);
@@ -99,35 +99,30 @@ export const sendEmailVerification = async (req: Request, res: Response, next: N
 	}
 };
 
-export const verifyEmail = async (req: Request<unknown, unknown, TTokenSchema>, res: Response, next: NextFunction) => {
+export const verifyEmail = async (req: Request<unknown, unknown, TTokenSchema>, res: Response<string>, next: NextFunction) => {
 	try {
 		const validatedBody: TTokenSchema = tokenSchema.parse(req.body);
 
-		await authService.verifyEmail(validatedBody.token);
+		const tokens: TTokens = await authService.verifyEmail(validatedBody.token);
 
-		res.status(200).end();
+		res.cookie('refreshToken', tokens.refresh, {
+			httpOnly: true,
+			secure: true,
+			sameSite: 'strict',
+			maxAge: 30 * 24 * 60 * 60 * 1000
+		});
+
+		res.status(200).json(tokens.access);
 	} catch (error) {
 		next(error);
 	}
 };
 
-export const sendUsername = async (req: Request<unknown, unknown, TEmailSchema>, res: Response, next: NextFunction) => {
+export const sendResetPassword = async (req: Request<unknown, unknown, TEmailSchema>, res: Response, next: NextFunction) => {
 	try {
 		const validatedBody: TEmailSchema = emailSchema.parse(req.body);
 
-		await authService.sendUsername(validatedBody.email);
-
-		res.status(200).end();
-	} catch (error) {
-		next(error);
-	}
-};
-
-export const sendPasswordReset = async (req: Request<unknown, unknown, TEmailSchema>, res: Response, next: NextFunction) => {
-	try {
-		const validatedBody: TEmailSchema = emailSchema.parse(req.body);
-
-		await authService.sendPasswordReset(validatedBody.email);
+		await authService.sendResetPassword(validatedBody.email);
 
 		res.status(200).end();
 	} catch (error) {
