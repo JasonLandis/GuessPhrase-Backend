@@ -1,6 +1,8 @@
-import { Request, Response, NextFunction } from 'express';
-import { GuessPhraseError } from '../models/coreModels.js';
+import { Request, Response } from 'express';
 
-export const notFoundHandler = (req: Request, res: Response, next: NextFunction) => {
-	next(new GuessPhraseError('The requested route was not found', 404));
+export const notFoundHandler = (req: Request, res: Response) => {
+	res.status(404).json({
+		type: 'GuessPhraseError',
+		message: 'The requested route was not found'
+	});
 };

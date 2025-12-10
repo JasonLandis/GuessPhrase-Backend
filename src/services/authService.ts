@@ -193,39 +193,34 @@ export const sendEmailVerification = async (username: string) => {
 
 	const verificationLink = `${clientHost}/verify-email?token=${token}`;
 
-	const testAccount = await nodemailer.createTestAccount();
 	const transporter = nodemailer.createTransport({
-		host: 'smtp.ethereal.email',
-		port: 587,
-		secure: false,
+		service: 'gmail',
 		auth: {
-			user: testAccount.user,
-			pass: testAccount.pass
+			user: process.env['EMAIL_USER']!,
+			pass: process.env['EMAIL_PASSWORD']!
 		}
 	});
 
-	const mail = await transporter.sendMail({
-		from: `"GuessPhrase" <${testAccount.user}>`,
+	await transporter.sendMail({
+		from: `GuessPhrase <noreply@guessphrase.com>`,
 		to: user.email,
 		subject: 'Verify your email address',
 		text: `
 			You can verify your email by clicking the following link: ${verificationLink}\n
-			This link will expire in 1 hour.\n
-			I promise it isn't malware! :D\n
 			If you did not request this, please ignore.\n\n
-			Thank you!
+			Thank you for playing GuessPhrase!\n
+			Sincerely,\n
+			The GuessPhrase developer
 		`,
 		html: `
 			<p>You can verify your email by clicking the following link: <a href="${verificationLink}">Verify Email</a></p>
-			<p>This link will expire in 1 hour.</p>
-			<p>I promise it isn't malware! :D</p>
 			<p>If you did not request this, please ignore.</p>
 			<br>
-			<p>Thank you!</p>
+			<p>Thank you for playing GuessPhrase!</p>
+			<p>Sincerely,</p>
+			<p>The GuessPhrase developer</p>
 		`
 	});
-
-	console.log(`Preview URL: ${nodemailer.getTestMessageUrl(mail)}`);
 
 	return;
 };
@@ -310,26 +305,34 @@ export const sendResetPassword = async (email: string) => {
 
 	const resetLink = `${clientHost}/reset-password?token=${token}`;
 
-	const testAccount = await nodemailer.createTestAccount();
 	const transporter = nodemailer.createTransport({
-		host: 'smtp.ethereal.email',
-		port: 587,
-		secure: false,
+		service: 'gmail',
 		auth: {
-			user: testAccount.user,
-			pass: testAccount.pass
+			user: process.env['EMAIL_USER']!,
+			pass: process.env['EMAIL_PASSWORD']!
 		}
 	});
 
-	const mail = await transporter.sendMail({
-		from: `"GuessPhrase" <${testAccount.user}>`,
+	await transporter.sendMail({
+		from: `GuessPhrase <noreply@guessphrase.com>`,
 		to: email,
 		subject: 'Password Reset Request',
-		text: `You can reset your password by clicking the following link: ${resetLink}`,
-		html: `<p>You can reset your password by clicking the following link: <a href="${resetLink}">Reset Password</a></p>`
+		text: `
+			You can reset your password by clicking the following link: ${resetLink}\n
+			If you did not request this, please ignore.\n\n
+			Thank you for playing GuessPhrase!\n
+			Sincerely,\n
+			The GuessPhrase developer
+		`,
+		html: `
+			<p>You can reset your password by clicking the following link: <a href="${resetLink}">Reset Password</a></p>
+			<p>If you did not request this, please ignore.</p>
+			<br>
+			<p>Thank you for playing GuessPhrase!</p>
+			<p>Sincerely,</p>
+			<p>The GuessPhrase developer</p>
+		`
 	});
-
-	console.log(`Preview URL: ${nodemailer.getTestMessageUrl(mail)}`);
 
 	return;
 };

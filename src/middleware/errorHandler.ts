@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/node';
 import { Request, Response, NextFunction } from 'express';
 import { GuessPhraseError } from '../models/coreModels.js';
 import { ZodError } from '@jlandis1/guessphrase-shared';
@@ -10,6 +11,8 @@ export const errorHandler = (
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	next: NextFunction
 ) => {
+	Sentry.captureException(err);
+
 	const errorType = 'GuessPhraseError';
 
 	if (err instanceof GuessPhraseError) {

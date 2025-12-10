@@ -20,4 +20,12 @@ export const validateEnv = () => {
 	if (!process.env['JWT_PASSWORD_RESET_SECRET']) {
 		throw new Error('JWT_PASSWORD_RESET_SECRET environment variable is not set.');
 	}
+
+	if (!process.env['EMAIL_USER']) {
+		throw new Error('EMAIL_USER environment variable is not set.');
+	}
+
+	if (!process.env['EMAIL_PASSWORD']) {
+		throw new Error('EMAIL_PASSWORD environment variable is not set.');
+	}
 };

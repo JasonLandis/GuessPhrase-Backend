@@ -1,5 +1,4 @@
 import './sentry.js';
-import * as Sentry from '@sentry/node';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
@@ -25,7 +24,6 @@ app.use('/auth', authRoutes);
 app.use('/api/phrase', phraseRoutes);
 app.use('/api/user', userRoutes);
 
-Sentry.setupExpressErrorHandler(app);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
