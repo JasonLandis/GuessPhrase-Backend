@@ -42,15 +42,21 @@ src/
   
 #### errorHandler.ts
 - Handles all errors that are thrown while processing a request and returns an appropriate response.
+- Sentry captures and sends the error here.
 - All errors sent back are given the type of **GuessPhraseError** so that the frontend can identify it.
 - Errors will currently follow this procedure.
     - If a GuessPhraseError (my error class) is detected, the response includes the message and status from the error object.
     - If a JsonWebTokenError is detected, the response includes a personalized invalid token message and a 401 status.
     - If a ZodError is detected, the response includes a personalized invalid request message Zod error and a 400 status.
+    - If a RateLimiterRes is detected, the response includes a Retry-After header, a personalized too many requests message, and a 429 status.
     - Otherwise, the response includes a personalized server error message and a 500 status.
 
 #### notFoundHandler.ts
 - Handles requests made to the server that do not match any endpoint defined in routes.
+
+#### throttle.ts
+- Uses Redis to add rate limiting to certain routes.
+- **Only used on necessary auth routes to prevent security risks**
 
 ---
 
@@ -97,12 +103,13 @@ src/
 ---
 
 ### sentry.ts
-- Sets up the connected with Sentry.
-**Sentry will capture and send all errors thrown before they are handled by the error middleware**
+- Sets up the connection with Sentry.
+**Sentry will capture and send all errors thrown into the error handler middleware**
 
 ---
 
 ### server.ts
+- Imports necessary external configuration files (Sentry and Redis).
 - Configures and starts the server.
 - Executes the validateEnv function in utils before starting the server.
 - Global middleware is passed in here. Order matters.

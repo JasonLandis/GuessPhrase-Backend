@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/node';
 import { Request, Response, NextFunction } from 'express';
 import { GuessPhraseError } from '../models/coreModels.js';
 import { ZodError } from '@jlandis1/guessphrase-shared';
+import { RateLimiterRes } from 'rate-limiter-flexible';
 import jwt from 'jsonwebtoken';
 
 export const errorHandler = (
@@ -35,6 +36,16 @@ export const errorHandler = (
 		res.status(400).json({
 			type: errorType,
 			message: 'The request contained invalid data'
+		});
+		return;
+	}
+
+	if (err instanceof RateLimiterRes) {
+		const secs = Math.max(1, Math.round(err.msBeforeNext / 1000));
+		res.set('Retry-After', String(secs));
+		res.status(429).json({
+			type: errorType,
+			message: 'Too Many Requests'
 		});
 		return;
 	}
