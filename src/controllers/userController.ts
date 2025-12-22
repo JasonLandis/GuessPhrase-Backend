@@ -40,31 +40,37 @@ export const removeFriend = async (req: Request<TUsernameSchema>, res: Response,
 	}
 };
 
-export const getFriendRequestsFrom = async (req: Request, res: Response<string[]>, next: NextFunction) => {
-	try {
-		const users: string[] = await userService.getFriendRequestsFrom(req.username);
-
-		res.status(200).json(users);
-	} catch (error) {
-		next(error);
-	}
-};
-
-export const getFriendRequestsTo = async (req: Request, res: Response<string[]>, next: NextFunction) => {
-	try {
-		const users: string[] = await userService.getFriendRequestsTo(req.username);
-
-		res.status(200).json(users);
-	} catch (error) {
-		next(error);
-	}
-};
-
 export const getFriends = async (req: Request, res: Response<string[]>, next: NextFunction) => {
 	try {
 		const friends: string[] = await userService.getFriends(req.username);
 
 		res.status(200).json(friends);
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const getIncomingFriendRequests = async (req: Request, res: Response<string[]>, next: NextFunction) => {
+	try {
+		const users: string[] = await userService.getIncomingFriendRequests(req.username);
+
+		res.status(200).json(users);
+	} catch (error) {
+		next(error);
+	}
+};
+
+export const declineFriendRequest = async (req: Request<TUsernameSchema>, res: Response, next: NextFunction) => {
+	try {
+		const validatedParams = usernameSchema.parse(req.params);
+
+		if (validatedParams.username === req.username) {
+			throw new GuessPhraseError('You cannot decline a friend request from yourself', 400);
+		}
+
+		await userService.declineFriendRequest(req.username, validatedParams.username);
+
+		res.status(200).end();
 	} catch (error) {
 		next(error);
 	}

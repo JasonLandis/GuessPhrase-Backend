@@ -13,6 +13,7 @@ src/
 ├── utils/
 ├── config.ts
 ├── db.ts
+├── redis.ts
 ├── sentry.ts
 └── server.ts
 ```
@@ -99,6 +100,11 @@ src/
 
 ### db.ts
 - Sets up the connection with the Postgres database.
+
+---
+
+### redis.ts
+- Sets up the connection with Redis.
 
 ---
 

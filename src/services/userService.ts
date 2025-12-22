@@ -95,34 +95,6 @@ export const removeFriend = async (username: string, friend: string) => {
 	return;
 };
 
-export const getFriendRequestsFrom = async (username: string) => {
-	const requestors = await db.manyOrNone<{ requestor: string }>(
-		`
-		SELECT requestor
-		FROM friends
-		WHERE recipient = $1 AND status = FALSE
-		ORDER BY created_at ASC;
-	`,
-		[username]
-	);
-
-	return requestors.map((v) => v.requestor);
-};
-
-export const getFriendRequestsTo = async (username: string) => {
-	const recipients = await db.manyOrNone<{ recipient: string }>(
-		`
-		SELECT recipient
-		FROM friends
-		WHERE requestor = $1 AND status = FALSE
-		ORDER BY created_at ASC;
-	`,
-		[username]
-	);
-
-	return recipients.map((v) => v.recipient);
-};
-
 export const getFriends = async (username: string) => {
 	const friends = await db.manyOrNone<{ friend: string }>(
 		`
@@ -138,6 +110,51 @@ export const getFriends = async (username: string) => {
 	);
 
 	return friends.map((f) => f.friend);
+};
+
+export const getIncomingFriendRequests = async (username: string) => {
+	const requestors = await db.manyOrNone<{ requestor: string }>(
+		`
+		SELECT requestor
+		FROM friends
+		WHERE recipient = $1 AND status = FALSE
+		ORDER BY created_at ASC;
+	`,
+		[username]
+	);
+
+	return requestors.map((v) => v.requestor);
+};
+
+export const declineFriendRequest = async (username: string, friend: string) => {
+	const relation = await db.oneOrNone<{ requestor: string; recipient: string; status: boolean }>(
+		`
+		SELECT requestor, recipient, status
+		FROM friends
+		WHERE ((requestor = $1 AND recipient = $2) OR (requestor = $2 AND recipient = $1));
+	`,
+		[username, friend]
+	);
+
+	if (relation === null) return;
+
+	if (relation !== null && relation.status === true) {
+		throw new GuessPhraseError(`You are already friends with ${friend}`, 500);
+	}
+
+	const remove = await db.result(
+		`
+		DELETE FROM friends
+		WHERE requestor = $1 AND recipient = $2;
+	`,
+		[friend, username]
+	);
+
+	if (remove.rowCount === 0) {
+		throw new GuessPhraseError(`There was an error declining the friend request from ${friend}`, 500);
+	}
+
+	return;
 };
 
 export const getStats = async (username: string, today: string) => {

@@ -3,8 +3,8 @@ import {
 	friendRequest,
 	removeFriend,
 	getFriends,
-	getFriendRequestsFrom,
-	getFriendRequestsTo,
+	getIncomingFriendRequests,
+	declineFriendRequest,
 	getStats,
 	getPhraseManagementData
 } from '../controllers/userController.js';
@@ -14,8 +14,8 @@ export const userRoutes = Router();
 
 userRoutes.post('/friend/:username', authorize, friendRequest);
 userRoutes.post('/unfriend/:username', authorize, removeFriend);
-userRoutes.get('/friend-requests-from', authorize, getFriendRequestsFrom);
-userRoutes.get('/friend-requests-to', authorize, getFriendRequestsTo);
 userRoutes.get('/friends', authorize, getFriends);
+userRoutes.get('/incoming-friend-requests', authorize, getIncomingFriendRequests);
+userRoutes.post('/decline-friend-request/:username', authorize, declineFriendRequest);
 userRoutes.get('/stats', authorize, getStats);
 userRoutes.get('/phrase-management-data', authorize, getPhraseManagementData);
