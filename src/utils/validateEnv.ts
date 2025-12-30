@@ -1,8 +1,28 @@
 import 'dotenv/config';
 
 export const validateEnv = () => {
-	if (!process.env['DB_CONNECTION']) {
-		throw new Error('DB_CONNECTION environment variable is not set.');
+	if (!process.env['ENV']) {
+		throw new Error('ENV environment variable is not set.');
+	}
+
+	if (!process.env['POSTGRES_DEV']) {
+		throw new Error('POSTGRES_DEV environment variable is not set.');
+	}
+
+	if (!process.env['POSTGRES_PROD']) {
+		throw new Error('POSTGRES_PROD environment variable is not set.');
+	}
+
+	if (!process.env['REDIS_DEV']) {
+		throw new Error('REDIS_DEV environment variable is not set.');
+	}
+
+	if (!process.env['REDIS_PROD']) {
+		throw new Error('REDIS_PROD environment variable is not set.');
+	}
+
+	if (!process.env['SENTRY_DSN']) {
+		throw new Error('SENTRY_DSN environment variable is not set.');
 	}
 
 	if (!process.env['JWT_ACCESS_SECRET']) {
@@ -27,9 +47,5 @@ export const validateEnv = () => {
 
 	if (!process.env['EMAIL_PASSWORD']) {
 		throw new Error('EMAIL_PASSWORD environment variable is not set.');
-	}
-
-	if (!process.env['REDIS_PASSWORD']) {
-		throw new Error('REDIS_PASSWORD environment variable is not set.');
 	}
 };

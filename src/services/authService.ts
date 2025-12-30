@@ -383,6 +383,25 @@ export const deleteAccount = async (username: string) => {
 		`
 		DELETE FROM users
 		WHERE username = $1;
+
+		DELETE FROM refresh_tokens
+		WHERE username = $1;
+
+		DELETE FROM email_verification_tokens
+		WHERE username = $1;
+
+		DELETE FROM password_reset_tokens
+		WHERE username = $1;
+
+		DELETE FROM phrases
+		WHERE from_user = $1 OR to_user = $1;
+
+		DELETE FROM phrase_attempts
+		WHERE username = $1;
+
+		DELETE FROM friends
+		WHERE requestor = $1 OR recipient = $1;
+
 	`,
 		[username]
 	);

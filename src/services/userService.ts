@@ -297,7 +297,7 @@ export const getStats = async (username: string, today: string) => {
 };
 
 export const getPhraseManagementData = async (username: string) => {
-	const data = await db.many<{ phrase_id: number; phrase: string; hint?: string; date: string; to_user: string }>(
+	const data = await db.manyOrNone<{ phrase_id: number; phrase: string; hint?: string; date: string; to_user: string }>(
 		`
 		SELECT phrase_id, phrase, hint, date, to_user
 		FROM phrases
@@ -307,19 +307,49 @@ export const getPhraseManagementData = async (username: string) => {
 	);
 
 	const managementData: TUserPhraseManagementCollectionSchema = {
+		phrases: {},
 		date_data: {}
 	};
 
+	// TOTAL CALCULATIONS - KEY IN DICTIONARY IS REPRESENTED AS "TOTAL"
+	managementData.phrases['TOTAL'] = data.length;
+	managementData.date_data['TOTAL'] = {};
+	data.forEach((x) => {
+		if (x.date in managementData.date_data['TOTAL']!) {
+			managementData.date_data['TOTAL']![x.date]!.push({
+				phrase_id: x.phrase_id,
+				phrase: x.phrase,
+				hint: x.hint,
+				to_user: x.to_user
+			});
+		} else {
+			managementData.date_data['TOTAL']![x.date] = [
+				{
+					phrase_id: x.phrase_id,
+					phrase: x.phrase,
+					hint: x.hint,
+					to_user: x.to_user
+				}
+			];
+		}
+	});
+
+	// USER CALCULATIONS - KEY IN DICTIONARY IS REPRESENTED AS "U-" PLUS THE USER'S USERNAME
 	const distinctUsers = [...new Set(data.map((x) => x.to_user))];
 	distinctUsers.forEach((username) => {
 		const userData = data.filter((x) => x.to_user === username);
-		managementData.date_data[username] = {};
+		const key = `U-${username}`;
+		managementData.phrases[key] = userData.length;
+		managementData.date_data[key] = {};
 		userData.forEach((x) => {
-			managementData.date_data[username]![x.date] = {
-				phrase_id: x.phrase_id,
-				phrase: x.phrase,
-				hint: x.hint
-			};
+			managementData.date_data[key]![x.date] = [
+				{
+					phrase_id: x.phrase_id,
+					phrase: x.phrase,
+					hint: x.hint,
+					to_user: x.to_user
+				}
+			];
 		});
 	});
 

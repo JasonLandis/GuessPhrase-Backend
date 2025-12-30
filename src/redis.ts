@@ -1,6 +1,8 @@
 import { Redis } from 'ioredis';
 import 'dotenv/config';
 
-export const redis = new Redis(`redis://default:${process.env['REDIS_PASSWORD']!}@trolley.proxy.rlwy.net:48158`, {
+const redisConnection = process.env['ENV']! === 'production' ? process.env['REDIS_PROD']! : process.env['REDIS_DEV']!;
+
+export const redis = new Redis(redisConnection, {
 	enableOfflineQueue: false
 });

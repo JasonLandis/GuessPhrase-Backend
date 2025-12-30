@@ -70,6 +70,7 @@ src/
 - Specifies request methods and endpoints.
 - Receives incoming requests and sends them to the proper controller.
 - **Authorize middleware is passed in here if the endpoint requires authentication.**
+- **Documentation for these routes should always be up-to-date in Postman.**
 
 ---
 
