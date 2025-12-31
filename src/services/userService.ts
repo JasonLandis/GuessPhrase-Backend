@@ -80,17 +80,33 @@ export const removeFriend = async (username: string, friend: string) => {
 		throw new GuessPhraseError(`You are not friends with ${friend}`, 500);
 	}
 
-	const result = await db.result(
+	await db.none(
 		`
 		DELETE FROM friends
 		WHERE (requestor = $1 AND recipient = $2) OR (requestor = $2 AND recipient = $1);
+
+		DELETE FROM phrase_attempts
+		WHERE username = $1 AND phrase_id IN (
+			SELECT phrase_id
+			FROM phrases
+			WHERE to_user = $2
+		);
+
+		DELETE FROM phrase_attempts
+		WHERE username = $2 AND phrase_id IN (
+			SELECT phrase_id
+			FROM phrases
+			WHERE to_user = $1
+		);
+
+		DELETE FROM phrases
+		WHERE from_user = $1 AND to_user = $2;
+
+		DELETE FROM phrases
+		WHERE from_user = $2 AND to_user = $1;
 	`,
 		[username, friend]
 	);
-
-	if (result.rowCount === 0) {
-		throw new GuessPhraseError(`There was an error removing ${friend} from your friends`, 500);
-	}
 
 	return;
 };
