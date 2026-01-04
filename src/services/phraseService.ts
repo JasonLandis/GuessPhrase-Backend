@@ -77,7 +77,7 @@ export const submitAttempt = async (username: string, attempt: TSubmitPhraseAtte
 		[username, attempt.phrase_id]
 	);
 
-	if (latestAttempt?.phrase === attempt.phrase) {
+	if (latestAttempt?.phrase === attempt.phrase && attempt.phrase === record.phrase) {
 		throw new GuessPhraseError('You have already solved this phrase!', 400);
 	}
 
