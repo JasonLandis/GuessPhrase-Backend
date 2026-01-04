@@ -3,6 +3,4 @@ import 'dotenv/config';
 
 const pgp = pgPromise();
 
-const dbConnection = process.env['ENV']! === 'production' ? process.env['POSTGRES_PROD']! : process.env['POSTGRES_DEV']!;
-
-export const db = pgp(dbConnection);
+export const db = pgp(process.env['POSTGRES']!);

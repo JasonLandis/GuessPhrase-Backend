@@ -5,20 +5,12 @@ export const validateEnv = () => {
 		throw new Error('ENV environment variable is not set.');
 	}
 
-	if (!process.env['POSTGRES_DEV']) {
-		throw new Error('POSTGRES_DEV environment variable is not set.');
+	if (!process.env['POSTGRES']) {
+		throw new Error('POSTGRES environment variable is not set.');
 	}
 
-	if (!process.env['POSTGRES_PROD']) {
-		throw new Error('POSTGRES_PROD environment variable is not set.');
-	}
-
-	if (!process.env['REDIS_DEV']) {
-		throw new Error('REDIS_DEV environment variable is not set.');
-	}
-
-	if (!process.env['REDIS_PROD']) {
-		throw new Error('REDIS_PROD environment variable is not set.');
+	if (!process.env['REDIS']) {
+		throw new Error('REDIS environment variable is not set.');
 	}
 
 	if (!process.env['SENTRY_DSN']) {
