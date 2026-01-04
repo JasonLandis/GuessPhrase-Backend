@@ -40,4 +40,8 @@ export const validateEnv = () => {
 	if (!process.env['EMAIL_PASSWORD']) {
 		throw new Error('EMAIL_PASSWORD environment variable is not set.');
 	}
+
+	if (!process.env['PORT']) {
+		throw new Error('PORT environment variable is not set.');
+	}
 };
