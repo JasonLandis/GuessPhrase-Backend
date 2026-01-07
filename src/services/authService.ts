@@ -94,9 +94,6 @@ export const login = async (body: TLoginSchema) => {
 
 	await db.none(
 		`
-		DELETE FROM refresh_tokens
-		WHERE username = $2;
-
 		INSERT INTO refresh_tokens (token, username)
 		VALUES ($1, $2);
 	`,
@@ -145,12 +142,12 @@ export const refresh = async (token: string) => {
 	await db.none(
 		`
 		DELETE FROM refresh_tokens
-		WHERE username = $2;
+		WHERE token = $1;
 
 		INSERT INTO refresh_tokens (token, username)
-		VALUES ($1, $2);
+		VALUES ($2, $3);
 	`,
-		[tokens.refresh, result.username]
+		[token, tokens.refresh, result.username]
 	);
 
 	return tokens;
