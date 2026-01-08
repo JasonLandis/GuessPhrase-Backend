@@ -191,7 +191,9 @@ export const sendEmailVerification = async (username: string) => {
 	const verificationLink = `${clientHost}/verify-email?token=${token}`;
 
 	const transporter = nodemailer.createTransport({
-		service: 'gmail',
+		host: 'smtp.gmail.com',
+		port: 465,
+		secure: true,
 		auth: {
 			user: process.env['EMAIL_USER']!,
 			pass: process.env['EMAIL_PASSWORD']!
@@ -266,6 +268,17 @@ export const verifyEmail = async (token: string) => {
 		refresh: jwt.sign({ username: record.username, email_verified: true }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
 	};
 
+	await db.none(
+		`
+		DELETE FROM refresh_tokens
+		WHERE username = $1;
+
+		INSERT INTO refresh_tokens (username, token)
+		VALUES ($1, $2);
+	`,
+		[record.username, tokens.refresh]
+	);
+
 	return tokens;
 };
 
@@ -303,7 +316,9 @@ export const sendResetPassword = async (email: string) => {
 	const resetLink = `${clientHost}/reset-password?token=${token}`;
 
 	const transporter = nodemailer.createTransport({
-		service: 'gmail',
+		host: 'smtp.gmail.com',
+		port: 465,
+		secure: true,
 		auth: {
 			user: process.env['EMAIL_USER']!,
 			pass: process.env['EMAIL_PASSWORD']!
@@ -366,6 +381,9 @@ export const resetPassword = async (body: TResetPasswordSchema) => {
 		await t.none(
 			`
 			DELETE FROM password_reset_tokens
+			WHERE username = $1;
+
+			DELETE FROM refresh_tokens
 			WHERE username = $1;
 		`,
 			[user.username]
