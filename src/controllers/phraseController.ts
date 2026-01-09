@@ -25,9 +25,12 @@ export const getGlobalPhrase = async (req: Request<TDateSchema>, res: Response<T
 	try {
 		const validatedParams: TDateSchema = dateSchema.parse(req.params);
 
-		const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+		const today = new Date();
+		today.setDate(today.getDate() + 1);
 
-		if (validatedParams.date > today) {
+		const tomorrow = today.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+
+		if (validatedParams.date > tomorrow) {
 			throw new GuessPhraseError('You cannot view global phrases for dates in the future', 400);
 		}
 
@@ -43,9 +46,12 @@ export const getUserPhrase = async (req: Request<TDateUserSchema>, res: Response
 	try {
 		const validatedParams: TDateUserSchema = dateUserSchema.parse(req.params);
 
-		const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+		const today = new Date();
+		today.setDate(today.getDate() + 1);
 
-		if (validatedParams.date > today) {
+		const tomorrow = today.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+
+		if (validatedParams.date > tomorrow) {
 			throw new GuessPhraseError('You cannot view user phrases for dates in the future', 400);
 		}
 
