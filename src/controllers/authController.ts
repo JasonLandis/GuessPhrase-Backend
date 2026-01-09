@@ -13,7 +13,6 @@ import {
 	TResetPasswordSchema
 } from '@jlandis1/guessphrase-shared';
 import { TTokens } from '../models/authModels.js';
-import { GuessPhraseError } from '../models/coreModels.js';
 import * as authService from '../services/authService.js';
 
 export const register = async (req: Request<unknown, unknown, TRegisterSchema>, res: Response<string>, next: NextFunction) => {
@@ -69,7 +68,7 @@ export const refresh = async (req: Request, res: Response<string>, next: NextFun
 		const refreshToken: string = req.cookies['refreshToken'];
 
 		if (!refreshToken) {
-			throw new GuessPhraseError('An authentication error occured', 401);
+			res.status(200);
 		}
 
 		jwt.verify(refreshToken, process.env['JWT_REFRESH_SECRET']!);
