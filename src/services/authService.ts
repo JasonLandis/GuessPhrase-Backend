@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import nodemailer from 'nodemailer';
+import sgMail from '@sendgrid/mail';
 import { TLoginSchema, TRegisterSchema, TResetPasswordSchema } from '@jlandis1/guessphrase-shared';
 import { db } from '../db.js';
 import { clientHost } from '../config.js';
@@ -190,19 +190,11 @@ export const sendEmailVerification = async (username: string) => {
 
 	const verificationLink = `${clientHost}/verify-email?token=${token}`;
 
-	const transporter = nodemailer.createTransport({
-		host: 'smtp.gmail.com',
-		port: 465,
-		secure: true,
-		auth: {
-			user: process.env['EMAIL_USER']!,
-			pass: process.env['EMAIL_PASSWORD']!
-		}
-	});
+	sgMail.setApiKey(process.env['SENDGRID_API_KEY']!);
 
-	await transporter.sendMail({
-		from: `GuessPhrase <noreply@guessphrase.com>`,
+	const message = {
 		to: user.email,
+		from: 'noreply@guessphrase.com',
 		subject: 'Verify your email address',
 		text: `
 			You can verify your email by clicking the following link: ${verificationLink}\n
@@ -219,7 +211,9 @@ export const sendEmailVerification = async (username: string) => {
 			<p>Sincerely,</p>
 			<p>The GuessPhrase developer</p>
 		`
-	});
+	};
+
+	sgMail.send(message);
 
 	return;
 };
@@ -315,19 +309,11 @@ export const sendResetPassword = async (email: string) => {
 
 	const resetLink = `${clientHost}/reset-password?token=${token}`;
 
-	const transporter = nodemailer.createTransport({
-		host: 'smtp.gmail.com',
-		port: 465,
-		secure: true,
-		auth: {
-			user: process.env['EMAIL_USER']!,
-			pass: process.env['EMAIL_PASSWORD']!
-		}
-	});
+	sgMail.setApiKey(process.env['SENDGRID_API_KEY']!);
 
-	await transporter.sendMail({
-		from: `GuessPhrase <noreply@guessphrase.com>`,
+	const message = {
 		to: email,
+		from: 'noreply@guessphrase.com',
 		subject: 'Password Reset Request',
 		text: `
 			You can reset your password by clicking the following link: ${resetLink}\n
@@ -344,7 +330,9 @@ export const sendResetPassword = async (email: string) => {
 			<p>Sincerely,</p>
 			<p>The GuessPhrase developer</p>
 		`
-	});
+	};
+
+	sgMail.send(message);
 
 	return;
 };
