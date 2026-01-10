@@ -69,6 +69,7 @@ export const refresh = async (req: Request, res: Response<string>, next: NextFun
 
 		if (!refreshToken) {
 			res.status(200);
+			return;
 		}
 
 		jwt.verify(refreshToken, process.env['JWT_REFRESH_SECRET']!);
