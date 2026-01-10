@@ -63,12 +63,12 @@ export const logout = async (req: Request, res: Response, next: NextFunction) =>
 	}
 };
 
-export const refresh = async (req: Request, res: Response<string>, next: NextFunction) => {
+export const refresh = async (req: Request, res: Response<string | null>, next: NextFunction) => {
 	try {
 		const refreshToken: string = req.cookies['refreshToken'];
 
 		if (!refreshToken) {
-			res.status(200);
+			res.status(200).json(null);
 			return;
 		}
 
