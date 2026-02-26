@@ -106,6 +106,7 @@ src/
 
 ### redis.ts
 - Sets up the connection with Redis.
+**The dev version of Redis is using the Prod public url**
 
 ---
 
