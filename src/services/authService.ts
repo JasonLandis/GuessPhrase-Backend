@@ -194,7 +194,7 @@ export const sendEmailVerification = async (username: string) => {
 
 	const message = {
 		to: user.email,
-		from: 'noreply@guessphrase.com',
+		from: 'guessphrasesup@gmail.com',
 		subject: 'Verify your email address',
 		text: `
 			You can verify your email by clicking the following link: ${verificationLink}\n
@@ -213,9 +213,12 @@ export const sendEmailVerification = async (username: string) => {
 		`
 	};
 
-	sgMail.send(message);
-
-	return;
+	try {
+		await sgMail.send(message);
+		return;
+	} catch {
+		throw new GuessPhraseError('Emails are not able to be sent at the moment', 500);
+	}
 };
 
 export const verifyEmail = async (token: string) => {
@@ -313,7 +316,7 @@ export const sendResetPassword = async (email: string) => {
 
 	const message = {
 		to: email,
-		from: 'noreply@guessphrase.com',
+		from: 'guessphrasesup@gmail.com',
 		subject: 'Password Reset Request',
 		text: `
 			You can reset your password by clicking the following link: ${resetLink}\n
@@ -332,9 +335,12 @@ export const sendResetPassword = async (email: string) => {
 		`
 	};
 
-	sgMail.send(message);
-
-	return;
+	try {
+		await sgMail.send(message);
+		return;
+	} catch {
+		throw new GuessPhraseError('Emails are not able to be sent at the moment', 500);
+	}
 };
 
 export const resetPassword = async (body: TResetPasswordSchema) => {
