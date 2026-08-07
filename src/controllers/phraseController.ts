@@ -75,6 +75,18 @@ export const submitAttempt = async (req: Request<unknown, unknown, TSubmitPhrase
 	}
 };
 
+export const submitUnauthenticatedAttempt = async (req: Request<unknown, unknown, TSubmitPhraseAttemptSchema>, res: Response, next: NextFunction) => {
+	try {
+		const validatedBody: TSubmitPhraseAttemptSchema = submitPhraseAttemptSchema.parse(req.body);
+
+		await phraseService.submitUnauthenticatedAttempt(validatedBody);
+
+		res.status(200).end();
+	} catch (error) {
+		next(error);
+	}
+};
+
 export const getPhraseAttempts = async (req: Request<{ phrase_id: string }>, res: Response<string[]>, next: NextFunction) => {
 	try {
 		const validatedParams: TPhraseIdSchema = phraseIdSchema.parse(req.params);
