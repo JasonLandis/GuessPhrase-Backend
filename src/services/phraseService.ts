@@ -110,6 +110,51 @@ export const submitAttempt = async (username: string, attempt: TSubmitPhraseAtte
 	return;
 };
 
+export const submitUnauthenticatedAttempt = async (attempt: TSubmitPhraseAttemptSchema) => {
+	const record = await db.oneOrNone<{ phrase_id: number; phrase: string; date: string }>(
+		`
+		SELECT phrase_id, phrase, date
+		FROM phrases
+		WHERE phrase_id = $1 AND from_user IS NULL;
+	`,
+		[attempt.phrase_id]
+	);
+
+	const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).substring(0, 10);
+
+	if (record === null || record.date > today) {
+		throw new GuessPhraseError('An unauthenticated attempt cannot be made for this phrase', 403);
+	}
+
+	const normalize = (s: string) =>
+		s
+			.trim()
+			.toLowerCase()
+			.replace(/[^a-z\s]/g, '')
+			.split(/\s+/);
+
+	const phraseWords = normalize(record.phrase);
+	const attemptWords = normalize(attempt.phrase);
+
+	if (phraseWords.length !== attemptWords.length || !phraseWords.every((word, index) => word.length === attemptWords[index]!.length)) {
+		throw new GuessPhraseError('Invalid unauthenticated attempt phrase', 400);
+	}
+
+	const result = await db.result(
+		`
+        INSERT INTO unauthenticated_phrase_attempts (phrase_id, phrase)
+		VALUES ($1, $2);
+    `,
+		[attempt.phrase_id, attempt.phrase]
+	);
+
+	if (result.rowCount === 0) {
+		throw new GuessPhraseError('An error occured while saving an unauthenticated attempt', 500);
+	}
+
+	return;
+};
+
 export const getPhraseAttempts = async (username: string, phrase_id: number) => {
 	const phrases = await db.any<{ phrase: string }>(
 		`
