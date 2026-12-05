@@ -25,7 +25,7 @@ export const register = async (req: Request<unknown, unknown, TRegisterSchema>, 
 			httpOnly: true,
 			secure: true,
 			sameSite: 'none',
-			maxAge: 30 * 24 * 60 * 60 * 1000
+			maxAge: 90 * 24 * 60 * 60 * 1000
 		});
 
 		res.status(201).json(tokens.access);
@@ -44,7 +44,7 @@ export const login = async (req: Request<unknown, unknown, TLoginSchema>, res: R
 			httpOnly: true,
 			secure: true,
 			sameSite: 'none',
-			maxAge: 30 * 24 * 60 * 60 * 1000
+			maxAge: 90 * 24 * 60 * 60 * 1000
 		});
 
 		res.status(200).json(tokens.access);
@@ -80,7 +80,7 @@ export const refresh = async (req: Request, res: Response<string | null>, next: 
 			httpOnly: true,
 			secure: true,
 			sameSite: 'none',
-			maxAge: 30 * 24 * 60 * 60 * 1000
+			maxAge: 90 * 24 * 60 * 60 * 1000
 		});
 
 		res.status(200).json(tokens.access);
@@ -109,7 +109,7 @@ export const verifyEmail = async (req: Request<unknown, unknown, TTokenSchema>, 
 			httpOnly: true,
 			secure: true,
 			sameSite: 'none',
-			maxAge: 30 * 24 * 60 * 60 * 1000
+			maxAge: 90 * 24 * 60 * 60 * 1000
 		});
 
 		res.status(200).json(tokens.access);

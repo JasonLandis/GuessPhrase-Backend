@@ -33,8 +33,8 @@ export const validateEnv = () => {
 		throw new Error('JWT_PASSWORD_RESET_SECRET environment variable is not set.');
 	}
 
-	if (!process.env['SENDGRID_API_KEY']) {
-		throw new Error('SENDGRID_API_KEY environment variable is not set.');
+	if (!process.env['RESEND_API_KEY']) {
+		throw new Error('RESEND_API_KEY environment variable is not set.');
 	}
 
 	if (!process.env['PORT']) {
