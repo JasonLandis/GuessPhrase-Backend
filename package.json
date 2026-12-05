@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@jlandis1/guessphrase-shared": "^1.0.38",
-    "@sendgrid/mail": "^8.1.6",
     "@sentry/node": "^10.29.0",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.7",
@@ -21,7 +20,8 @@
     "ioredis": "^5.8.2",
     "jsonwebtoken": "^9.0.2",
     "pg-promise": "^11.10.1",
-    "rate-limiter-flexible": "^9.0.0"
+    "rate-limiter-flexible": "^9.0.0",
+    "resend": "^6.42.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.15.0",

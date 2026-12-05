@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
-import sgMail from '@sendgrid/mail';
+import { Resend } from 'resend';
 import { TLoginSchema, TRegisterSchema, TResetPasswordSchema } from '@jlandis1/guessphrase-shared';
 import { db } from '../db.js';
 import { clientHost } from '../config.js';
@@ -46,7 +46,7 @@ export const register = async (body: TRegisterSchema) => {
 
 		const tokens: TTokens = {
 			access: jwt.sign({ username: body.username, email_verified: false }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
-			refresh: jwt.sign({ username: body.username, email_verified: false }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
+			refresh: jwt.sign({ username: body.username, email_verified: false }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '90d' })
 		};
 
 		await t.none(
@@ -88,7 +88,7 @@ export const login = async (body: TLoginSchema) => {
 			expiresIn: '30m'
 		}),
 		refresh: jwt.sign({ username: result.username, email_verified: result.email_verified }, process.env['JWT_REFRESH_SECRET']!, {
-			expiresIn: '30d'
+			expiresIn: '90d'
 		})
 	};
 
@@ -135,7 +135,7 @@ export const refresh = async (token: string) => {
 			expiresIn: '30m'
 		}),
 		refresh: jwt.sign({ username: result.username, email_verified: result.email_verified }, process.env['JWT_REFRESH_SECRET']!, {
-			expiresIn: '30d'
+			expiresIn: '90d'
 		})
 	};
 
@@ -190,35 +190,27 @@ export const sendEmailVerification = async (username: string) => {
 
 	const verificationLink = `${clientHost}/verify-email?token=${token}`;
 
-	sgMail.setApiKey(process.env['SENDGRID_API_KEY']!);
+	const resend = new Resend(process.env['RESEND_API_KEY']!);
 
-	const message = {
+	const emailStatus = await resend.emails.send({
+		from: 'noreply@jasonlandis.dev',
 		to: user.email,
-		from: 'guessphrasesup@gmail.com',
 		subject: 'Verify your email address',
-		text: `
-			You can verify your email by clicking the following link: ${verificationLink}\n
-			If you did not request this, please ignore.\n\n
-			Thank you for playing GuessPhrase!\n
-			Sincerely,\n
-			The GuessPhrase developer
-		`,
 		html: `
 			<p>You can verify your email by clicking the following link: <a href="${verificationLink}">Verify Email</a></p>
 			<p>If you did not request this, please ignore.</p>
 			<br>
 			<p>Thank you for playing GuessPhrase!</p>
 			<p>Sincerely,</p>
-			<p>The GuessPhrase developer</p>
+			<p>Jason</p>
 		`
-	};
+	});
 
-	try {
-		await sgMail.send(message);
-		return;
-	} catch {
-		throw new GuessPhraseError('Emails are not able to be sent at the moment', 500);
+	if (emailStatus.error !== null) {
+		throw new GuessPhraseError('An error occured while sending the email. Please try again soon or contact jasonelandis@gmail.com for assistance.', 500);
 	}
+
+	return;
 };
 
 export const verifyEmail = async (token: string) => {
@@ -262,7 +254,7 @@ export const verifyEmail = async (token: string) => {
 
 	const tokens: TTokens = {
 		access: jwt.sign({ username: record.username, email_verified: true }, process.env['JWT_ACCESS_SECRET']!, { expiresIn: '30m' }),
-		refresh: jwt.sign({ username: record.username, email_verified: true }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '30d' })
+		refresh: jwt.sign({ username: record.username, email_verified: true }, process.env['JWT_REFRESH_SECRET']!, { expiresIn: '90d' })
 	};
 
 	await db.none(
@@ -312,35 +304,27 @@ export const sendResetPassword = async (email: string) => {
 
 	const resetLink = `${clientHost}/reset-password?token=${token}`;
 
-	sgMail.setApiKey(process.env['SENDGRID_API_KEY']!);
+	const resend = new Resend(process.env['RESEND_API_KEY']!);
 
-	const message = {
+	const emailStatus = await resend.emails.send({
+		from: 'noreply@jasonlandis.dev',
 		to: email,
-		from: 'guessphrasesup@gmail.com',
 		subject: 'Password Reset Request',
-		text: `
-			You can reset your password by clicking the following link: ${resetLink}\n
-			If you did not request this, please ignore.\n\n
-			Thank you for playing GuessPhrase!\n
-			Sincerely,\n
-			The GuessPhrase developer
-		`,
 		html: `
 			<p>You can reset your password by clicking the following link: <a href="${resetLink}">Reset Password</a></p>
 			<p>If you did not request this, please ignore.</p>
 			<br>
 			<p>Thank you for playing GuessPhrase!</p>
 			<p>Sincerely,</p>
-			<p>The GuessPhrase developer</p>
+			<p>Jason</p>
 		`
-	};
+	});
 
-	try {
-		await sgMail.send(message);
-		return;
-	} catch {
-		throw new GuessPhraseError('Emails are not able to be sent at the moment', 500);
+	if (emailStatus.error !== null) {
+		throw new GuessPhraseError('An error occured while sending the email. Please try again soon or contact jasonelandis@gmail.com for assistance.', 500);
 	}
+
+	return;
 };
 
 export const resetPassword = async (body: TResetPasswordSchema) => {
